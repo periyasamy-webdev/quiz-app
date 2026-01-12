@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>QuizApp – Certificate Quiz System</title>
+
+    <!-- Bootstrap -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- jsPDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+    <style>
+        body {
+            background: linear-gradient(to right, #fafafc, #f4f2f7);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+        }
+
+        body.light-mode {
+            background: #f8f9fa;
+            color: #212529;
+            background-color: black;
+        }
+
+        .card {
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            background: #fff;
+            color: #212529;
+            position: relative;
+        }
+
+        .card.dark-mode {
+            background: #2c2c2c;
+            color: #fff;
+        }
+
+        .timer {
+            font-weight: bold;
+            color: red;
+        }
+
+        .certificate {
+            border: 8px solid #6f42c1;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .certificate h1 {
+            color: #6f42c1;
+            font-weight: bold;
+        }
+
+        /* Small icon toggle button */
+        #themeToggle {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            border-radius: 50%;
+            font-size: 18px;
+            width: 35px;
+            height: 35px;
+            padding: 0;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-md-6">
+
+                <!-- START SCREEN -->
+                <div id="startScreen" class="card p-4">
+                    <h3 class="text-center mb-3">QuizApp</h3>
+
+                    <!-- Small professional icon button -->
+                    <button id="themeToggle" class="btn btn-outline-secondary">🌙</button>
+
+                    <label class="form-label">Enter Your Name</label>
+                    <input type="text" id="username" class="form-control mb-3" placeholder="Your Name" required>
+
+                    <label class="form-label">Select Difficulty</label>
+                    <select id="difficulty" class="form-select mb-3">
+                        <option value="easy">Easy</option>
+                        <option value="medium">Medium</option>
+                        <option value="hard">Hard</option>
+                    </select>
+
+                    <button class="btn btn-primary w-100" onclick="startQuiz()">Start Quiz</button>
+                </div>
+
+                <!-- QUIZ SCREEN -->
+                <div id="quizScreen" class="card p-4 d-none">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="badge bg-info">Question</span>
+                        <span class="timer">Time: <span id="time">15</span>s</span>
+                    </div>
+
+                    <h5 id="question"></h5>
+                    <div id="answers" class="mt-3"></div>
+
+                    <button class="btn btn-success w-100 mt-3" onclick="nextQuestion()">Next</button>
+                </div>
+
+                <!-- RESULT / CERTIFICATE SCREEN -->
+                <div id="resultScreen" class="card p-4 d-none">
+                    <div class="certificate" id="certificateArea">
+                        <h1>Certificate of Completion</h1>
+                        <p>This certificate is proudly presented to</p>
+                        <h3 id="certName"></h3>
+                        <p>for successfully completing the quiz</p>
+                        <h5 id="certScore"></h5>
+                        <h4 id="certGrade"></h4>
+                        <p class="mt-3" id="certID"></p>
+                        <p class="mt-3">🎉 Congratulations! 🎉</p>
+                    </div>
+
+                    <button class="btn btn-primary w-100 mt-3" onclick="downloadPDF()">Download Certificate (PDF)</button>
+                    <button class="btn btn-secondary w-100 mt-2" onclick="location.reload()">Restart Quiz</button>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const quizData = [
+            // Easy Questions 1-10
+            { q:"HTML stands for?", a:"Hyper Text Markup Language", b:"High Text Machine Language", c:"Hyperlinks Text Mark Language", d:"None", correct:"a", level:"easy" },
+            { q:"CSS is used for?", a:"Logic", b:"Styling", c:"Database", d:"Server", correct:"b", level:"easy" },
+            { q:"Which tag is used to insert a line break?", a:"lb", b:"br", c:"break", d:"line", correct:"b", level:"easy" },
+            { q:"HTML lists are defined with which tags?", a:"list", b:"ordered list / unordered list", c:"li", d:"definition list", correct:"b", level:"easy" },
+            { q:"Which HTML attribute is used to define inline styles?", a:"font", b:"style", c:"class", d:"styles", correct:"b", level:"easy" },
+            { q:"Which property is used to change the background color in CSS?", a:"bgcolor", b:"color", c:"background-color", d:"bg-color", correct:"c", level:"easy" },
+            { q:"Which HTML element is used to specify a footer for a document?", a:"bottom", b:"footer", c:"section", d:"aside", correct:"b", level:"easy" },
+            { q:"Which tag is used to define an internal style sheet?", a:"css", b:"script", c:"style", d:"styles", correct:"c", level:"easy" },
+            { q:"Which HTML attribute specifies an alternate text for an image?", a:"alt", b:"title", c:"src", d:"longdesc", correct:"a", level:"easy" },
+            { q:"The correct HTML element for the largest heading is?", a:"h6", b:"head", c:"h1", d:"heading", correct:"c", level:"easy" },
+
+            // Medium Questions 11-20
+            { q:"JS keyword to declare a constant?", a:"var", b:"let", c:"const", d:"define", correct:"c", level:"medium" },
+            { q:"Which is backend technology?", a:"HTML", b:"CSS", c:"NodeJS", d:"Bootstrap", correct:"c", level:"medium" },
+            { q:"Which method converts JSON to a JavaScript object?", a:"JSON.parse", b:"JSON.stringify", c:"JSON.object", d:"JSON.convert", correct:"a", level:"medium" },
+            { q:"Which CSS property changes text color?", a:"background-color", b:"font-color", c:"color", d:"text-color", correct:"c", level:"medium" },
+            { q:"JS function to find the length of an array?", a:"size", b:"length", c:"count", d:"len", correct:"b", level:"medium" },
+            { q:"Which HTML element defines the title of a document?", a:"meta", b:"title", c:"head", d:"header", correct:"b", level:"medium" },
+            { q:"Which operator is used for assignment in JS?", a:"equals equals", b:"equals", c:"colon equals", d:"triple equals", correct:"b", level:"medium" },
+            { q:"Which CSS property is used to change font size?", a:"font-style", b:"text-size", c:"font-size", d:"text-style", correct:"c", level:"medium" },
+            { q:"Which HTML attribute is used to define a unique identifier?", a:"class", b:"id", c:"name", d:"identifier", correct:"b", level:"medium" },
+            { q:"Which JS method adds an element to the end of an array?", a:"push", b:"pop", c:"shift", d:"unshift", correct:"a", level:"medium" },
+
+            // Hard Questions 21-30
+            { q:"Binary search complexity?", a:"O(n)", b:"O(log n)", c:"O(n squared)", d:"O(1)", correct:"b", level:"hard" },
+            { q:"Which HTTP method is idempotent?", a:"POST", b:"PUT", c:"PATCH", d:"CONNECT", correct:"b", level:"hard" },
+            { q:"Which JS operator checks both value and type?", a:"equals equals", b:"equals", c:"triple equals", d:"not equals", correct:"c", level:"hard" },
+            { q:"Time complexity of quicksort (average case)?", a:"O(n squared)", b:"O(n)", c:"O(n log n)", d:"O(log n)", correct:"c", level:"hard" },
+            { q:"Which CSS property controls stacking order?", a:"z-index", b:"stack", c:"order", d:"layer", correct:"a", level:"hard" },
+            { q:"Which HTML5 element is used for navigation links?", a:"nav", b:"navigate", c:"menu", d:"links", correct:"a", level:"hard" },
+            { q:"Which JS method creates a new array with elements that pass a test?", a:"map", b:"filter", c:"reduce", d:"forEach", correct:"b", level:"hard" },
+            { q:"Which CSS unit is relative to the root element?", a:"em", b:"rem", c:"px", d:"percent", correct:"b", level:"hard" },
+            { q:"Which HTML attribute is used to specify a tooltip?", a:"title", b:"tooltip", c:"alt", d:"hover", correct:"a", level:"hard" },
+            { q:"Which JS function is used to parse a string to an integer?", a:"parseInt", b:"toInteger", c:"intParse", d:"stringToInt", correct:"a", level:"hard" }
+        ];
+
+        let selectedQuestions = [];
+        let current = 0;
+        let score = 0;
+        let timeLeft = 15;
+        let timer;
+        let userName = "";
+
+        // DARK / LIGHT MODE ICON
+        const themeToggle = document.getElementById("themeToggle");
+        themeToggle.addEventListener("click", () => {
+            document.body.classList.toggle("light-mode");
+            document.querySelectorAll(".card").forEach(card => card.classList.toggle("dark-mode"));
+
+            themeToggle.innerText = document.body.classList.contains("light-mode") ? "☀️" : "🌙";
+        });
+
+        // QUIZ FUNCTIONS
+        function startQuiz() {
+            userName = document.getElementById("username").value.trim();
+            if (!userName) {
+                alert("Please enter your name");
+                return;
+            }
+
+            const level = document.getElementById("difficulty").value;
+            selectedQuestions = quizData.filter(q => q.level === level).sort(() => Math.random() - 0.5);
+
+            if(selectedQuestions.length === 0){
+                alert("No questions available for this level.");
+                return;
+            }
+
+            document.getElementById("startScreen").classList.add("d-none");
+            document.getElementById("quizScreen").classList.remove("d-none");
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            resetTimer();
+            if (current >= selectedQuestions.length) {
+                showResult();
+                return;
+            }
+
+            const q = selectedQuestions[current];
+            document.getElementById("question").innerText = q.q;
+
+            let html = "";
+            ["a","b","c","d"].forEach(opt => {
+                html += `
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="answer" value="${opt}">
+                        <label class="form-check-label">${q[opt]}</label>
+                    </div>`;
+            });
+
+            document.getElementById("answers").innerHTML = html;
+        }
+
+        function nextQuestion() {
+            const selected = document.querySelector('input[name="answer"]:checked');
+            if (selected && selected.value === selectedQuestions[current].correct) {
+                score++;
+            } else {
+                if (navigator.vibrate) navigator.vibrate(200);
+            }
+            current++;
+            loadQuestion();
+        }
+
+        function resetTimer() {
+            clearInterval(timer);
+            timeLeft = 15;
+            document.getElementById("time").innerText = timeLeft;
+
+            timer = setInterval(() => {
+                timeLeft--;
+                document.getElementById("time").innerText = timeLeft;
+                if (timeLeft === 0) {
+                    nextQuestion();
+                }
+            }, 1000);
+        }
+
+        // SHOW RESULT / CERTIFICATE
+        function showResult() {
+            document.getElementById("quizScreen").classList.add("d-none");
+            document.getElementById("resultScreen").classList.remove("d-none");
+
+            let percentage = (score / selectedQuestions.length) * 100;
+            let grade = percentage >= 80 ? "A" : percentage >= 50 ? "B" : "C";
+
+            const certId = `CERT-${Date.now()}-${Math.floor(Math.random()*1000)}`;
+
+            document.getElementById("certName").innerText = userName;
+            document.getElementById("certScore").innerText = `Score: ${score} / ${selectedQuestions.length}`;
+            document.getElementById("certGrade").innerText = `Grade: ${grade}`;
+            document.getElementById("certID").innerText = `Certificate ID: ${certId}`;
+        }
+
+        // DOWNLOAD PDF
+        function downloadPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+
+            doc.setFontSize(22);
+            doc.text("Certificate of Completion", 105, 30, { align: "center" });
+
+            doc.setFontSize(14);
+            doc.text(`This is to certify that`, 105, 50, { align: "center" });
+
+            doc.setFontSize(18);
+            doc.text(userName, 105, 65, { align: "center" });
+
+            doc.setFontSize(14);
+            doc.text(`has successfully completed the quiz`, 105, 80, { align: "center" });
+            doc.text(`Score: ${score}/${selectedQuestions.length}`, 105, 95, { align: "center" });
+
+            let percentage = (score / selectedQuestions.length) * 100;
+            let grade = percentage >= 80 ? "A" : percentage >= 50 ? "B" : "C";
+            doc.text(`Grade: ${grade}`, 105, 110, { align: "center" });
+
+            const certId = document.getElementById("certID").innerText.split(": ")[1];
+            doc.text(`Certificate ID: ${certId}`, 105, 125, { align: "center" });
+
+            doc.save("Quiz_Certificate.pdf");
+        }
+    </script>
+</body>
+</html>
